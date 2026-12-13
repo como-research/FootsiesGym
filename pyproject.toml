@@ -34,9 +34,11 @@ dependencies = [
     "gymnasium",
     "numpy>=1.24.0",
     "pettingzoo>=1.24.0",
-    "grpcio>=1.60.0",
-    "grpcio-tools>=1.60.0",
-    "portpicker==1.6.0",
+    # The Unity backend. A browser (Pyodide) has no gRPC and runs the C backend.
+    "grpcio>=1.60.0; sys_platform != 'emscripten'",
+    "grpcio-tools>=1.60.0; sys_platform != 'emscripten'",
+    "portpicker==1.6.0; sys_platform != 'emscripten'",
+    "protobuf",
 ]
 
 [project.optional-dependencies]
@@ -64,7 +66,7 @@ Documentation = "https://github.com/como-research/FootsiesGym#readme"
 "Bug Tracker" = "https://github.com/como-research/FootsiesGym/issues"
 
 [tool.setuptools]
-packages = ["footsiesgym", "footsiesgym.footsies", "footsiesgym.footsies.game", "footsiesgym.footsies.game.proto", "footsiesgym.c", "footsiesgym.c.csrc"]
+packages = ["footsiesgym", "footsiesgym.footsies", "footsiesgym.footsies.game", "footsiesgym.footsies.game.proto", "footsiesgym.c", "footsiesgym.c.csrc", "footsiesgym.c.wasm"]
 include-package-data = true
 
 # The C sources stay at the repo root (csrc/) and ship inside the package, so
@@ -75,6 +77,7 @@ include-package-data = true
 [tool.setuptools.package-data]
 "*" = ["*.proto", "*.json"]
 "footsiesgym.c.csrc" = ["*.h", "*.c", "*.cc", "*.cu", "README.md"]
+"footsiesgym.c.wasm" = ["*.so"]
 
 [tool.black]
 line-length = 88

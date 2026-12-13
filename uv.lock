@@ -279,12 +279,13 @@ name = "footsies-gym"
 version = "1.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "grpcio" },
-    { name = "grpcio-tools" },
+    { name = "grpcio", marker = "sys_platform != 'emscripten'" },
+    { name = "grpcio-tools", marker = "sys_platform != 'emscripten'" },
     { name = "gymnasium" },
     { name = "numpy" },
     { name = "pettingzoo" },
-    { name = "portpicker" },
+    { name = "portpicker", marker = "sys_platform != 'emscripten'" },
+    { name = "protobuf" },
 ]
 
 [package.optional-dependencies]
@@ -308,8 +309,8 @@ jax = [
 requires-dist = [
     { name = "black", marker = "extra == 'dev'" },
     { name = "flake8", marker = "extra == 'dev'" },
-    { name = "grpcio", specifier = ">=1.60.0" },
-    { name = "grpcio-tools", specifier = ">=1.60.0" },
+    { name = "grpcio", marker = "sys_platform != 'emscripten'", specifier = ">=1.60.0" },
+    { name = "grpcio-tools", marker = "sys_platform != 'emscripten'", specifier = ">=1.60.0" },
     { name = "gymnasium" },
     { name = "isort", marker = "extra == 'dev'" },
     { name = "jax", marker = "extra == 'jax'", specifier = ">=0.11.2" },
@@ -318,8 +319,9 @@ requires-dist = [
     { name = "numpy", specifier = ">=1.24.0" },
     { name = "pandas", marker = "extra == 'dev'" },
     { name = "pettingzoo", specifier = ">=1.24.0" },
-    { name = "portpicker", specifier = "==1.6.0" },
+    { name = "portpicker", marker = "sys_platform != 'emscripten'", specifier = "==1.6.0" },
     { name = "pre-commit", marker = "extra == 'dev'" },
+    { name = "protobuf" },
     { name = "pytest", marker = "extra == 'dev'" },
 ]
 provides-extras = ["jax", "cuda", "dev"]
@@ -329,7 +331,7 @@ name = "grpcio"
 version = "1.82.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "typing-extensions" },
+    { name = "typing-extensions", marker = "sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/90/bc/656b89387d6f4ed7e0686c7b64c2ae7e554a759aa58122c8e5fb99392c32/grpcio-1.82.1.tar.gz", hash = "sha256:707b24abd90fcb1e45bcc080577da1dbf9971d107490589b9539af8e1e77b4b5", size = 13187300, upload-time = "2026-07-08T12:36:16.588Z" }
 wheels = [
@@ -370,9 +372,9 @@ name = "grpcio-tools"
 version = "1.82.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "grpcio" },
-    { name = "protobuf" },
-    { name = "setuptools" },
+    { name = "grpcio", marker = "sys_platform != 'emscripten'" },
+    { name = "protobuf", marker = "sys_platform != 'emscripten'" },
+    { name = "setuptools", marker = "sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/4c/ca/af008a0df6f9ec85ae136f763aed207e68097c952a17443d2c2af9d60a91/grpcio_tools-1.82.1.tar.gz", hash = "sha256:2bd3176ccdbf7cd1f463eb75b7b83544c7d6429f5ca8a0f7f784b76097dac891", size = 6399590, upload-time = "2026-07-08T12:38:15.186Z" }
 wheels = [
@@ -1171,7 +1173,7 @@ name = "portpicker"
 version = "1.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "psutil" },
+    { name = "psutil", marker = "sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/4d/d0/cda2fc582f09510c84cd6b7d7b9e22a02d4e45dbad2b2ef1c6edd7847e00/portpicker-1.6.0.tar.gz", hash = "sha256:bd507fd6f96f65ee02781f2e674e9dc6c99bbfa6e3c39992e3916204c9d431fa", size = 25676, upload-time = "2023-08-15T04:37:08.865Z" }
 wheels = [

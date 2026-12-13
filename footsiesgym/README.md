@@ -18,7 +18,7 @@ Each option is a config key. You can give the options in a config dictionary, as
 | `win_reward_scaling_coeff` | `1.0` | Size of the win and loss reward |
 | `guard_break_reward` | `0.0` | Reward for each guard break |
 | `use_reward_budget` | `False` | Subtracts guard-break rewards from the win reward |
-| `return_fight_state_in_infos` | `False` | Adds fight-state data to `infos` (single-game mode only) |
+| `return_fight_state_in_infos` | `False` | Adds fight-state data to `infos` (single-game mode only). With `backend="c"` (CPU only) `infos` hold the raw game state (`p1_position_x`, `p1_current_action_id`, ...) |
 | `headless` | `True` | Runs the Unity server headless or in a window (only for `backend="grpc"`) |
 | `port`, `host` | automatic, `"localhost"` | gRPC address of the Unity server |
 | `platform` | `"linux"` | `"linux"` or `"mac"` (Unity server) |

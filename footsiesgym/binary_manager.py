@@ -23,10 +23,12 @@ if sys.platform == "win32":
         msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
 
 else:
-    import fcntl
 
     def _flock(fd):
         """Acquire an exclusive lock on the file descriptor (Unix)."""
+        # Imported here: a browser (Pyodide) has no fcntl and downloads no binaries.
+        import fcntl
+
         fcntl.flock(fd, fcntl.LOCK_EX)
 
 

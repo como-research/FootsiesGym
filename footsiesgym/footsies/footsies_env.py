@@ -8,7 +8,6 @@ import time
 from typing import Any
 
 import numpy as np
-import portpicker
 from gymnasium import spaces
 from pettingzoo import ParallelEnv
 
@@ -17,7 +16,7 @@ from footsiesgym.footsies.typing import ActionType, AgentID, ObsType
 
 from ..binary_manager import get_binary_manager
 from . import encoder
-from .game import constants, footsies_game
+from .game import constants
 
 
 def merge_config(config: dict | None, overrides: dict) -> dict:
@@ -151,6 +150,8 @@ class FootsiesEnv(ParallelEnv):
         port = config.get("port", None)
         self.headless = config.get("headless", True)
         if port is None and backend == "grpc":
+            import portpicker
+
             port = portpicker.pick_unused_port()
 
         self.server_process = None
@@ -174,6 +175,8 @@ class FootsiesEnv(ParallelEnv):
     def _init_single(self, config, port):
         """Initialize single-env mode state."""
         self._encoder = encoder.FootsiesEncoder()
+        from .game import footsies_game
+
         self.game = footsies_game.FootsiesGame(
             host=config.get("host", "localhost"),
             port=port,
@@ -200,6 +203,8 @@ class FootsiesEnv(ParallelEnv):
         K = self.action_delay_steps
 
         self._encoder = encoder.VectorizedEncoder(num_actions=self.num_actions)
+        from .game import footsies_game
+
         self.vec_game = footsies_game.VectorizedFootsiesGame(
             host=config.get("host", "localhost"),
             port=port,
@@ -721,9 +726,13 @@ class FootsiesEnv(ParallelEnv):
     def _init_c(self, config):
         from footsiesgym.c.runtime import CRuntime
 
-        if self.return_fight_state_in_infos:
+        # CudaEnv has no raw_fields().
+        if self.return_fight_state_in_infos and (
+            self.num_envs != 1 or self.device != "cpu"
+        ):
             raise ValueError(
-                "return_fight_state_in_infos is not supported with backend='c'."
+                "return_fight_state_in_infos with backend='c' needs num_envs=1 "
+                "and device='cpu'."
             )
         self._c_env = CRuntime(
             self.num_envs,
@@ -741,7 +750,16 @@ class FootsiesEnv(ParallelEnv):
         if self.vectorized:
             return obs, {a: {} for a in self.agents}
         observations = {a: obs[a][0] for a in self.agents}
-        return observations, {a: {} for a in self.agents}
+        return observations, self._c_infos()
+
+    def _c_infos(self):
+        """With ``return_fight_state_in_infos``: the raw state of the game
+        (the ``RAW_STATE`` fields), the same for each agent."""
+        if not self.return_fight_state_in_infos:
+            return {a: {} for a in self.possible_agents}
+        raw = self._c_env._env.raw_fields()
+        state = {name: value[0].item() for name, value in raw.items()}
+        return {a: dict(state) for a in self.possible_agents}
 
     def _step_c(self, actions):
         if self.vectorized:
@@ -756,7 +774,7 @@ class FootsiesEnv(ParallelEnv):
         rewards = {a: float(rew[a][0]) for a in agents}
         terminateds = {a: bool(term[a][0]) for a in agents}
         truncateds = {a: bool(trunc[a][0]) for a in agents}
-        infos = {a: {} for a in self.agents}
+        infos = self._c_infos()
         if terminateds["p1"] or truncateds["p1"]:
             self.agents = []
         return observations, rewards, terminateds, truncateds, infos

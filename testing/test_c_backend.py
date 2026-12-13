@@ -20,6 +20,7 @@ import importlib.util
 import os
 import shutil
 import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -294,6 +295,30 @@ def test_single_env_api():
     assert env.agents == []
     env.reset()
     assert env.agents == list(AGENTS)
+
+
+def test_fight_state_in_infos():
+    env = footsiesgym.make(backend="c", return_fight_state_in_infos=True)
+    _, infos = env.reset()
+    start = infos["p1"]["p1_position_x"]
+    assert infos["p1"] == infos["p2"] and "p2_current_action_id" in infos["p1"]
+    for _ in range(5):
+        infos = env.step({"p1": 2, "p2": 0})[-1]  # p1 walks forward
+    assert infos["p1"]["p1_position_x"] > start
+    with pytest.raises(ValueError, match="num_envs=1"):
+        footsiesgym.make(backend="c", num_envs=2, return_fight_state_in_infos=True)
+
+
+def test_c_backend_imports_without_grpc():
+    """A browser (Pyodide) has no gRPC, portpicker or fcntl."""
+    code = (
+        "import sys\n"
+        "for m in ('grpc', 'portpicker', 'fcntl'): sys.modules[m] = None\n"
+        "import footsiesgym\n"
+        "env = footsiesgym.make(backend='c')\n"
+        "env.reset(); env.step({'p1': 0, 'p2': 0})\n"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
 
 
 def test_backend_config_errors():

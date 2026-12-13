@@ -29,6 +29,7 @@ def _find_csrc() -> pathlib.Path:
 
 
 CSRC = _find_csrc()
+WASM_LIB = pathlib.Path(__file__).resolve().parent / "wasm" / "libfootsies.so"
 HEADERS = ("footsies.h", "footsies_batch.h", "footsies_avx512.h", "frame_data.gen.h")
 
 # Part of the spec: never -ffast-math / -Ofast, and no FMA contraction.
@@ -157,6 +158,12 @@ def build_cpu(
     openmp: bool = True, extra_flags: tuple[str, ...] = (), compiler: str | None = None
 ) -> pathlib.Path:
     """``libfootsies`` (``footsies_cpu.c``); returns its path."""
+    # A library that is already built, for a platform with no C compiler
+    # (WebAssembly in a browser).
+    if os.environ.get("FOOTSIES_C_LIB"):
+        return pathlib.Path(os.environ["FOOTSIES_C_LIB"])
+    if sys.platform == "emscripten":
+        return WASM_LIB
     errors = []
     for cc, omp in _cpu_toolchains(compiler, openmp):
         flags = CFLAGS + march_flags() + omp + list(extra_flags)
@@ -217,7 +224,22 @@ def build_cuda(arch: str | None = None, ffi: bool | None = None) -> pathlib.Path
     return out
 
 
+def build_wasm(emcc: str = "emcc") -> pathlib.Path:
+    """``libfootsies`` as a WebAssembly side module, for Pyodide in a browser.
+
+    It needs Emscripten, at the version of the Pyodide release that loads it.
+    The result goes in the package, and a wheel carries it.
+    """
+    WASM_LIB.parent.mkdir(exist_ok=True)
+    flags = [*FP_FLAGS, "-std=c11", "-sSIDE_MODULE=1"]
+    _compile([emcc, *flags, str(CSRC / "footsies_cpu.c")], WASM_LIB)
+    return WASM_LIB
+
+
 if __name__ == "__main__":
+    if "--wasm" in sys.argv:
+        print(build_wasm())
+        sys.exit(0)
     print(build_cpu())
     if ffi_include_dir():
         print(build_ffi_cpu())
