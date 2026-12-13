@@ -117,8 +117,28 @@ FootsiesGym compiles the libraries on first use and keeps them in `~/.cache/foot
 | `FOOTSIES_CUDA_ARCH` | GPU architecture for `nvcc` (default `native`) |
 | `NVCC`, `CUDA_HOME`, `CUDA_PATH` | Location of `nvcc` (`/usr/local/cuda/bin/nvcc` if not set) |
 | `CC`, `CXX` | C and C++ compilers |
+| `FOOTSIES_C_LIB` | Path of a CPU library that is already built. FootsiesGym then compiles nothing. |
 
 `impl="auto"` (the default for `FootsiesCEnv`) uses the SIMD batches only when the library has AVX-512. Without AVX-512, the scalar code is faster.
+
+## Browser (Pyodide)
+
+The C backend runs in a web browser, in Pyodide. A browser has no C compiler, thus the wheel carries a WebAssembly build of the CPU library (`footsiesgym/c/wasm/libfootsies.so`, 50 KB). On the platform `emscripten`, FootsiesGym loads this library. Its results are bit-identical to the results of the native library.
+
+```python
+import micropip
+await micropip.install("footsies-gym")
+
+import footsiesgym
+env = footsiesgym.make(backend="c", return_fight_state_in_infos=True)
+```
+
+- Only `backend="c"` with `device="cpu"` works in a browser. The Unity backend needs gRPC, and pip does not install gRPC on this platform.
+- With `return_fight_state_in_infos=True` and one game, `infos` hold the raw state of the game as plain Python numbers (`p1_position_x`, `p1_current_action_id`, ...). A renderer can draw the game from these values.
+- The library is built for Pyodide 0.26.2 (Emscripten 3.1.58). PettingZoo 1.26.1 with Gymnasium 1.3.0 imports in this Pyodide. PettingZoo 1.28 does not.
+- The wheel must stay a pure wheel (`py3-none-any`), because micropip refuses a platform wheel.
+
+The library is in the repository. Build it again when `csrc/` changes (refer to [csrc/README.md](../../csrc/README.md#rebuilding-the-webassembly-library)).
 
 ## Exactness
 

@@ -7,6 +7,7 @@ Libraries are cached by a hash of the sources, flags and compiler, in
 
     python -m footsiesgym.c.build          # build the CPU libraries, print their paths
     python -m footsiesgym.c.build --cuda   # also the CUDA library (needs nvcc)
+    python -m footsiesgym.c.build --wasm   # the WebAssembly library (needs emcc)
 """
 
 import hashlib
@@ -30,11 +31,13 @@ def _find_csrc() -> pathlib.Path:
 
 CSRC = _find_csrc()
 WASM_LIB = pathlib.Path(__file__).resolve().parent / "wasm" / "libfootsies.so"
+WASM_DIGEST = WASM_LIB.with_name("SOURCE_DIGEST")
 HEADERS = ("footsies.h", "footsies_batch.h", "footsies_avx512.h", "frame_data.gen.h")
 
 # Part of the spec: never -ffast-math / -Ofast, and no FMA contraction.
 FP_FLAGS = ["-O3", "-ffp-contract=off", "-fno-fast-math"]
 CFLAGS = FP_FLAGS + ["-fPIC", "-shared", "-std=c11", "-fopenmp-simd"]
+WASM_FLAGS = FP_FLAGS + ["-std=c11", "-sSIDE_MODULE=1"]
 CXXFLAGS = FP_FLAGS + ["-fPIC", "-shared", "-std=c++17"]
 OPENMP = ["-fopenmp"]
 # nvcc fuses a*b+c into an FMA by default: -fmad=false is required.
@@ -231,9 +234,15 @@ def build_wasm(emcc: str = "emcc") -> pathlib.Path:
     The result goes in the package, and a wheel carries it.
     """
     WASM_LIB.parent.mkdir(exist_ok=True)
-    flags = [*FP_FLAGS, "-std=c11", "-sSIDE_MODULE=1"]
-    _compile([emcc, *flags, str(CSRC / "footsies_cpu.c")], WASM_LIB)
+    _compile([emcc, *WASM_FLAGS, str(CSRC / "footsies_cpu.c")], WASM_LIB)
+    WASM_DIGEST.write_text(wasm_digest() + "\n")
     return WASM_LIB
+
+
+def wasm_digest() -> str:
+    """Hash of the sources and flags of the WebAssembly library. The checkout
+    keeps the hash of the committed library, so a test finds a stale one."""
+    return _digest(["footsies_cpu.c"], WASM_FLAGS, "emcc")
 
 
 if __name__ == "__main__":

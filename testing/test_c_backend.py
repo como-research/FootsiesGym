@@ -321,6 +321,33 @@ def test_c_backend_imports_without_grpc():
     subprocess.run([sys.executable, "-c", code], check=True)
 
 
+def test_wasm_library_is_up_to_date():
+    """The committed WebAssembly library was built from the current sources.
+    If this fails: ``python -m footsiesgym.c.build --wasm`` (see csrc/README.md)."""
+    assert build.WASM_LIB.read_bytes()[:4] == b"\0asm"
+    assert build.WASM_DIGEST.read_text().strip() == build.wasm_digest()
+
+
+@pytest.mark.skipif(not shutil.which("uv"), reason="needs uv")
+def test_wheel_is_pure_and_carries_the_wasm_library(tmp_path):
+    """The browser installer (micropip) takes only a pure wheel."""
+    import tarfile
+    import zipfile
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    subprocess.run(["uv", "build", "-q", "-o", str(tmp_path), root], check=True)
+    lib = "footsiesgym/c/wasm/libfootsies.so"
+    (wheel,) = tmp_path.glob("*.whl")
+    assert wheel.name.endswith("-py3-none-any.whl")
+    with zipfile.ZipFile(wheel) as z:
+        assert z.read(lib) == build.WASM_LIB.read_bytes()
+        (meta,) = [n for n in z.namelist() if n.endswith(".dist-info/WHEEL")]
+        assert b"Root-Is-Purelib: true" in z.read(meta)
+    (sdist,) = tmp_path.glob("*.tar.gz")
+    with tarfile.open(sdist) as t:
+        assert any(n.endswith(lib) for n in t.getnames())
+
+
 def test_backend_config_errors():
     with pytest.raises(ValueError, match="backend='c'"):
         FootsiesEnv({}, backend="jax")

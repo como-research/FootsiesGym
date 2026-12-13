@@ -155,6 +155,25 @@ The generator expands its sparse ranges back into dense tables and checks
 them against `footsiesgym.c.frame_data.FRAME_DATA` bit for bit before
 writing.
 
+## Rebuilding the WebAssembly library
+
+The wheel carries `footsiesgym/c/wasm/libfootsies.so` for Pyodide in a
+browser. The file is committed. Build it again after each change to the
+sources or the flags, with the Emscripten of the Pyodide release that loads
+it (3.1.58 for Pyodide 0.26.2):
+
+```bash
+python -m footsiesgym.c.build --wasm      # with emcc 3.1.58 on PATH, or:
+docker run --rm -u $(id -u):$(id -g) -v "$PWD":/src -w /src \
+    emscripten/emsdk:3.1.58 python3 footsiesgym/c/build.py --wasm
+```
+
+The build also writes `footsiesgym/c/wasm/SOURCE_DIGEST`, a hash of the
+sources and flags. `test_wasm_library_is_up_to_date` fails when the hash does
+not agree with the sources, and
+`test_wheel_is_pure_and_carries_the_wasm_library` fails when the wheel or the
+source distribution does not hold the library.
+
 ## GPU notes
 
 - The whole frameskip runs in registers: every kernel compiles to

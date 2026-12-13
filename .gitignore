@@ -22,6 +22,8 @@ __pycache__/
 
 # C extensions
 *.so
+# The WebAssembly library of the C backend ships in the wheel.
+!footsiesgym/c/wasm/libfootsies.so
 
 # Distribution / packaging
 .Python
